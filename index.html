@@ -783,7 +783,9 @@
         }
 
         function updateWomanStatus(isEating) {
+            const wasEating = gameState.womanIsEating;
             gameState.womanIsEating = isEating;
+
             if (isEating) {
                 womanElement.classList.add('eating');
                 womanStatus.className = 'status-eating';
@@ -792,30 +794,67 @@
                 womanElement.classList.remove('eating');
                 womanStatus.className = 'status-looking';
                 womanStatus.textContent = '👀 抬头观察中 (不要放屁)';
+
+                if (wasEating && gameState.isHoldingMouse && gameState.isPlaying && !gameState.isChasing) {
+                    caughtFarting();
+                }
             }
         }
 
         let gameLoopInterval;
         let womanBehaviorInterval;
         let chaseInterval;
+        let fartInterval = null;
+
+        function performFart() {
+            if (!gameState.isPlaying || gameState.isChasing) return;
+            gameState.fartValue = Math.max(0, gameState.fartValue - 3);
+            createFartEffect();
+            gameState.successfulFarts++;
+            gameState.score += 10;
+            updateProgressBar();
+        }
+
+        function startFarting() {
+            if (!gameState.womanIsEating) {
+                caughtFarting();
+                return;
+            }
+
+            performFart();
+
+            if (fartInterval) clearInterval(fartInterval);
+            fartInterval = setInterval(() => {
+                if (!gameState.isPlaying || gameState.isChasing || !gameState.isHoldingMouse) {
+                    clearInterval(fartInterval);
+                    fartInterval = null;
+                    return;
+                }
+
+                if (gameState.womanIsEating) {
+                    performFart();
+                } else {
+                    clearInterval(fartInterval);
+                    fartInterval = null;
+                    caughtFarting();
+                }
+            }, 1000);
+        }
+
+        function stopFarting() {
+            if (fartInterval) {
+                clearInterval(fartInterval);
+                fartInterval = null;
+            }
+        }
 
         function startGameLoop() {
             if (gameLoopInterval) clearInterval(gameLoopInterval);
             gameLoopInterval = setInterval(() => {
                 if (!gameState.isPlaying || gameState.isChasing) return;
 
-                if (gameState.isHoldingMouse && gameState.womanIsEating) {
-                    gameState.fartValue = Math.max(0, gameState.fartValue - 3);
-                    createFartEffect();
-                    gameState.successfulFarts++;
-                    gameState.score += 10;
-                } else if (!gameState.isHoldingMouse) {
+                if (!gameState.isHoldingMouse) {
                     gameState.fartValue = Math.min(gameState.maxFartValue, gameState.fartValue + 2);
-                }
-
-                if (gameState.isHoldingMouse && !gameState.womanIsEating) {
-                    caughtFarting();
-                    return;
                 }
 
                 if (gameState.fartValue >= gameState.maxFartValue) {
@@ -960,6 +999,8 @@
         function endGame(reason) {
             gameState.isPlaying = false;
             gameState.isChasing = false;
+            gameState.isHoldingMouse = false;
+            stopFarting();
             if (gameLoopInterval) clearInterval(gameLoopInterval);
             if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
             if (chaseAnimationId) {
@@ -976,6 +1017,8 @@
         function winGame() {
             gameState.isPlaying = false;
             gameState.isChasing = false;
+            gameState.isHoldingMouse = false;
+            stopFarting();
             if (gameLoopInterval) clearInterval(gameLoopInterval);
             if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
             if (chaseAnimationId) {
@@ -991,10 +1034,12 @@
         document.addEventListener('mousedown', (e) => {
             if (!gameState.isPlaying || gameState.isChasing) return;
             gameState.isHoldingMouse = true;
+            startFarting();
         });
 
         document.addEventListener('mouseup', () => {
             gameState.isHoldingMouse = false;
+            stopFarting();
         });
 
         document.addEventListener('keydown', (e) => {
