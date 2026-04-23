@@ -525,7 +525,6 @@
             height: 100px;
             background: linear-gradient(180deg, #FFDAB9 0%, #4169E1 100%);
             border-radius: 30px 30px 10px 10px;
-            transition: left 0.1s, top 0.1s;
         }
 
         #chaseWoman {
@@ -815,7 +814,7 @@
                 }
 
                 if (gameState.isHoldingMouse && !gameState.womanIsEating) {
-                    endGame('女神发现你在放屁，生气地离开了！');
+                    caughtFarting();
                     return;
                 }
 
@@ -863,6 +862,17 @@
             }
         }
 
+        function caughtFarting() {
+            manHead.classList.add('red');
+            manHead.classList.remove('blue');
+            statusText.textContent = '状态: 被发现了！！！';
+            gameState.isHoldingMouse = false;
+
+            setTimeout(() => {
+                startChaseScene();
+            }, 1000);
+        }
+
         function massiveFart() {
             manHead.classList.add('red');
             manHead.classList.remove('blue');
@@ -876,6 +886,9 @@
                 startChaseScene();
             }, 1500);
         }
+
+        let chaseAnimationId = null;
+        let lastChaseTime = 0;
 
         function startChaseScene() {
             gameState.isChasing = true;
@@ -891,29 +904,40 @@
             chaseMan.style.bottom = (120 + gameState.manY) + 'px';
             chaseWoman.style.left = gameState.womanX + 'px';
 
-            if (chaseInterval) clearInterval(chaseInterval);
-            chaseInterval = setInterval(() => {
+            if (chaseAnimationId) {
+                cancelAnimationFrame(chaseAnimationId);
+            }
+
+            lastChaseTime = performance.now();
+
+            function chaseLoop(currentTime) {
                 if (!gameState.isChasing) return;
 
-                gameState.chaseTimer -= 0.1;
-                timerDisplay.textContent = gameState.chaseTimer.toFixed(1);
+                const deltaTime = (currentTime - lastChaseTime) / 1000;
+                lastChaseTime = currentTime;
+
+                gameState.chaseTimer -= deltaTime;
+                timerDisplay.textContent = Math.max(0, gameState.chaseTimer).toFixed(1);
 
                 if (gameState.chaseTimer <= 0) {
                     endGame('时间到了，女神走了...');
                     return;
                 }
 
+                const moveSpeed = 200;
+                const moveAmount = moveSpeed * deltaTime;
+
                 if (gameState.keys['w'] || gameState.keys['W']) {
-                    gameState.manY = Math.min(300, gameState.manY + 5);
+                    gameState.manY = Math.min(300, gameState.manY + moveAmount);
                 }
                 if (gameState.keys['s'] || gameState.keys['S']) {
-                    gameState.manY = Math.max(0, gameState.manY - 5);
+                    gameState.manY = Math.max(0, gameState.manY - moveAmount);
                 }
                 if (gameState.keys['a'] || gameState.keys['A']) {
-                    gameState.manX = Math.max(0, gameState.manX - 5);
+                    gameState.manX = Math.max(0, gameState.manX - moveAmount);
                 }
                 if (gameState.keys['d'] || gameState.keys['D']) {
-                    gameState.manX = Math.min(840, gameState.manX + 5);
+                    gameState.manX = Math.min(840, gameState.manX + moveAmount);
                 }
 
                 const distance = Math.abs(gameState.manX - gameState.womanX);
@@ -926,7 +950,11 @@
 
                 chaseMan.style.left = gameState.manX + 'px';
                 chaseMan.style.bottom = (120 + gameState.manY) + 'px';
-            }, 50);
+
+                chaseAnimationId = requestAnimationFrame(chaseLoop);
+            }
+
+            chaseAnimationId = requestAnimationFrame(chaseLoop);
         }
 
         function endGame(reason) {
@@ -934,7 +962,10 @@
             gameState.isChasing = false;
             if (gameLoopInterval) clearInterval(gameLoopInterval);
             if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
-            if (chaseInterval) clearInterval(chaseInterval);
+            if (chaseAnimationId) {
+                cancelAnimationFrame(chaseAnimationId);
+                chaseAnimationId = null;
+            }
 
             gameOverReason.textContent = reason;
             chaseScene.style.display = 'none';
@@ -947,7 +978,10 @@
             gameState.isChasing = false;
             if (gameLoopInterval) clearInterval(gameLoopInterval);
             if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
-            if (chaseInterval) clearInterval(chaseInterval);
+            if (chaseAnimationId) {
+                cancelAnimationFrame(chaseAnimationId);
+                chaseAnimationId = null;
+            }
 
             winScore.textContent = `成功放屁次数: ${gameState.successfulFarts} | 得分: ${gameState.score}`;
             chaseScene.style.display = 'none';
@@ -957,10 +991,6 @@
         document.addEventListener('mousedown', (e) => {
             if (!gameState.isPlaying || gameState.isChasing) return;
             gameState.isHoldingMouse = true;
-
-            if (!gameState.womanIsEating) {
-                endGame('女神发现你在放屁，生气地离开了！');
-            }
         });
 
         document.addEventListener('mouseup', () => {
