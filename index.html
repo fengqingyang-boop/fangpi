@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>偷偷放屁 - 约会大作战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameContainer {
+            width: 900px;
+            height: 600px;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            position: relative;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        #startScreen, #gameOverScreen, #winScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: white;
+        }
+
+        #gameOverScreen, #winScreen {
+            display: none;
+        }
+
+        .screen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .screen p {
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            margin-top: 30px;
+            padding: 15px 50px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        .start-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(240, 147, 251, 0.6);
+        }
+
+        #progressBarContainer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid #fff;
+            z-index: 10;
+        }
+
+        #progressBar {
+            width: 25%;
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s, background 0.3s;
+            border-radius: 12px;
+        }
+
+        #progressText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+        }
+
+        #statusText {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            color: #333;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 5px 20px;
+            border-radius: 20px;
+            z-index: 10;
+        }
+
+        #restaurant {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #floor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(180deg, #D2B48C 0%, #8B7355 100%);
+        }
+
+        #wall {
+            position: absolute;
+            bottom: 100px;
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(180deg, #F5DEB3 0%, #DEB887 100%);
+        }
+
+        #window {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 150px;
+            background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 100%);
+            border: 8px solid #8B4513;
+            border-radius: 10px 10px 0 0;
+        }
+
+        #table {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 120px;
+            background: linear-gradient(180deg, #8B4513 0%, #654321 100%);
+            border-radius: 5px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #table::before {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            left: 30px;
+            width: 20px;
+            height: 60px;
+            background: linear-gradient(90deg, #5D3A1A 0%, #8B4513 50%, #5D3A1A 100%);
+        }
+
+        #table::after {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            right: 30px;
+            width: 20px;
+            height: 60px;
+            background: linear-gradient(90deg, #5D3A1A 0%, #8B4513 50%, #5D3A1A 100%);
+        }
+
+        #food {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 80px;
+        }
+
+        .plate {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(180deg, #fff 0%, #E8E8E8 100%);
+            border-radius: 50%;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dish {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .dish::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: 8px;
+            height: 8px;
+            background: #4CAF50;
+            border-radius: 50%;
+        }
+
+        #characters {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 200px;
+        }
+
+        .character {
+            position: relative;
+            width: 80px;
+            transition: transform 0.3s;
+        }
+
+        #man {
+            transform: translateX(-100px);
+        }
+
+        #woman {
+            transform: translateX(100px);
+        }
+
+        .head {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 0 auto;
+            position: relative;
+            transition: background 0.5s;
+        }
+
+        #man .head {
+            background: #FFDAB9;
+        }
+
+        #man .head.blue {
+            background: #4169E1;
+        }
+
+        #man .head.red {
+            background: #FF4500;
+        }
+
+        #woman .head {
+            background: #FFE4C4;
+        }
+
+        .hair {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #man .hair {
+            width: 55px;
+            height: 25px;
+            background: #2C1810;
+            border-radius: 50% 50% 0 0;
+        }
+
+        #woman .hair {
+            width: 60px;
+            height: 60px;
+            background: #8B4513;
+            border-radius: 50% 50% 0 0;
+            top: -10px;
+        }
+
+        #woman .hair::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: -5px;
+            width: 25px;
+            height: 40px;
+            background: #8B4513;
+            border-radius: 0 0 50% 50%;
+        }
+
+        #woman .hair::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            right: -5px;
+            width: 25px;
+            height: 40px;
+            background: #8B4513;
+            border-radius: 0 0 50% 50%;
+        }
+
+        .eyes {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+        }
+
+        .eye {
+            width: 8px;
+            height: 8px;
+            background: #000;
+            border-radius: 50%;
+            transition: height 0.3s;
+        }
+
+        #woman.eating .eye {
+            height: 2px;
+        }
+
+        .mouth {
+            position: absolute;
+            top: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 5px;
+            background: #000;
+            border-radius: 0 0 50% 50%;
+        }
+
+        #woman.eating .mouth {
+            width: 15px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FF6B6B;
+        }
+
+        .body {
+            width: 60px;
+            height: 70px;
+            margin: 0 auto;
+            border-radius: 10px 10px 5px 5px;
+            position: relative;
+        }
+
+        #man .body {
+            background: linear-gradient(180deg, #4169E1 0%, #1E3A8A 100%);
+        }
+
+        #woman .body {
+            background: linear-gradient(180deg, #FF69B4 0%, #C71585 100%);
+            border-radius: 10px 10px 20px 20px;
+        }
+
+        #woman.leaving {
+            animation: walkAway 2s forwards;
+        }
+
+        #man.running {
+            transition: left 0.1s;
+        }
+
+        @keyframes walkAway {
+            0% {
+                transform: translateX(100px);
+            }
+            100% {
+                transform: translateX(300px) translateY(-200px);
+                opacity: 0;
+            }
+        }
+
+        #man.kneeling {
+            animation: kneelDown 0.5s forwards;
+        }
+
+        @keyframes kneelDown {
+            0% {
+                transform: translateX(-100px) rotate(0deg);
+            }
+            100% {
+                transform: translateX(-100px) rotate(90deg);
+                transform-origin: bottom center;
+            }
+        }
+
+        #fartEffect {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+        }
+
+        .fart-cloud {
+            position: absolute;
+            background: radial-gradient(ellipse, rgba(139, 69, 19, 0.7) 0%, rgba(139, 69, 19, 0) 70%);
+            border-radius: 50%;
+            animation: fartFloat 1s forwards;
+        }
+
+        @keyframes fartFloat {
+            0% {
+                transform: scale(0.5);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(2) translateY(-30px);
+                opacity: 0;
+            }
+        }
+
+        #womanStatus {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(50px);
+            font-size: 14px;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .status-eating {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status-looking {
+            background: #FF5722;
+            color: white;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 8px 20px;
+            border-radius: 10px;
+        }
+
+        #urgencyIndicator {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .urgency-normal {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .urgency-warning {
+            background: #FFC107;
+            color: #333;
+        }
+
+        .urgency-danger {
+            background: #FF5722;
+            color: white;
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        #chaseScene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+        }
+
+        #chaseMan {
+            position: absolute;
+            bottom: 120px;
+            left: 200px;
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(180deg, #FFDAB9 0%, #4169E1 100%);
+            border-radius: 30px 30px 10px 10px;
+            transition: left 0.1s, top 0.1s;
+        }
+
+        #chaseWoman {
+            position: absolute;
+            bottom: 120px;
+            left: 600px;
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(180deg, #FFE4C4 0%, #FF69B4 100%);
+            border-radius: 30px 30px 20px 20px;
+        }
+
+        #chaseFloor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(180deg, #90EE90 0%, #228B22 100%);
+        }
+
+        #chaseHint {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: #333;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        #timer {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            color: #FF0000;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- 开始界面 -->
+        <div id="startScreen" class="screen">
+            <h1>💨 偷偷放屁 - 约会大作战</h1>
+            <p>你正在和女神约会，但突然肚子不舒服...</p>
+            <p>在女神低头吃饭时按住鼠标左键偷偷放屁</p>
+            <p>如果被发现或者憋不住，女神会生气离开</p>
+            <p>此时你需要用 WASD 追上她，按 X 键下跪道歉</p>
+            <br>
+            <p>🎮 操作说明：</p>
+            <p>🖱️ 鼠标左键：放屁（仅在女神低头时）</p>
+            <p>⌨️ WASD：追逐时移动</p>
+            <p>⌨️ X键：下跪道歉</p>
+            <button class="start-btn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <!-- 游戏结束界面 -->
+        <div id="gameOverScreen" class="screen">
+            <h1>💔 游戏结束</h1>
+            <p id="gameOverReason">女神离开了你...</p>
+            <button class="start-btn" onclick="restartGame()">再试一次</button>
+        </div>
+
+        <!-- 胜利界面 -->
+        <div id="winScreen" class="screen">
+            <h1>🎉 成功复合！</h1>
+            <p>你的真诚打动了女神，她愿意继续和你约会</p>
+            <p id="winScore">继续努力！</p>
+            <button class="start-btn" onclick="restartGame()">再来一局</button>
+        </div>
+
+        <!-- 主游戏场景 -->
+        <div id="restaurant">
+            <div id="progressBarContainer">
+                <div id="progressBar"></div>
+                <span id="progressText">憋屁值: 10/40</span>
+            </div>
+            <div id="statusText">状态: 正常约会中</div>
+
+            <div id="wall">
+                <div id="window"></div>
+            </div>
+            <div id="floor"></div>
+
+            <div id="table">
+                <div id="food">
+                    <div class="plate">
+                        <div class="dish"></div>
+                    </div>
+                    <div class="plate">
+                        <div class="dish"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="characters">
+                <div id="man" class="character">
+                    <div id="urgencyIndicator" class="urgency-normal">😌 正常</div>
+                    <div class="head">
+                        <div class="hair"></div>
+                        <div class="eyes">
+                            <div class="eye"></div>
+                            <div class="eye"></div>
+                        </div>
+                        <div class="mouth"></div>
+                    </div>
+                    <div class="body"></div>
+                </div>
+
+                <div id="woman" class="character">
+                    <div class="head">
+                        <div class="hair"></div>
+                        <div class="eyes">
+                            <div class="eye"></div>
+                            <div class="eye"></div>
+                        </div>
+                        <div class="mouth"></div>
+                    </div>
+                    <div class="body"></div>
+                </div>
+            </div>
+
+            <div id="womanStatus" class="status-looking">👀 抬头观察中</div>
+            <div id="fartEffect"></div>
+        </div>
+
+        <!-- 追逐场景 -->
+        <div id="chaseScene">
+            <div id="chaseFloor"></div>
+            <div id="chaseHint">快追上女神！WASD移动，X下跪道歉</div>
+            <div id="timer">10.0</div>
+            <div id="chaseMan"></div>
+            <div id="chaseWoman"></div>
+        </div>
+
+        <div id="controls">提示：注意观察女神的状态，趁她吃饭时偷偷放屁！</div>
+    </div>
+
+    <script>
+        let gameState = {
+            isPlaying: false,
+            fartValue: 10,
+            maxFartValue: 40,
+            warningValue: 20,
+            dangerValue: 35,
+            womanIsEating: false,
+            isHoldingMouse: false,
+            gameOver: false,
+            isChasing: false,
+            chaseTimer: 10,
+            manX: 200,
+            manY: 0,
+            womanX: 600,
+            keys: {},
+            score: 0,
+            successfulFarts: 0
+        };
+
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const statusText = document.getElementById('statusText');
+        const manHead = document.querySelector('#man .head');
+        const womanElement = document.getElementById('woman');
+        const womanStatus = document.getElementById('womanStatus');
+        const urgencyIndicator = document.getElementById('urgencyIndicator');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const winScreen = document.getElementById('winScreen');
+        const gameOverReason = document.getElementById('gameOverReason');
+        const winScore = document.getElementById('winScore');
+        const chaseScene = document.getElementById('chaseScene');
+        const restaurant = document.getElementById('restaurant');
+        const chaseMan = document.getElementById('chaseMan');
+        const chaseWoman = document.getElementById('chaseWoman');
+        const timerDisplay = document.getElementById('timer');
+        const fartEffect = document.getElementById('fartEffect');
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            winScreen.style.display = 'none';
+            chaseScene.style.display = 'none';
+            restaurant.style.display = 'block';
+
+            gameState = {
+                isPlaying: true,
+                fartValue: 10,
+                maxFartValue: 40,
+                warningValue: 20,
+                dangerValue: 35,
+                womanIsEating: false,
+                isHoldingMouse: false,
+                gameOver: false,
+                isChasing: false,
+                chaseTimer: 10,
+                manX: 200,
+                manY: 0,
+                womanX: 600,
+                keys: {},
+                score: 0,
+                successfulFarts: 0
+            };
+
+            manHead.className = 'head';
+            womanElement.className = 'character';
+            updateProgressBar();
+            updateWomanStatus(false);
+            startGameLoop();
+            startWomanBehavior();
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function updateProgressBar() {
+            const percentage = (gameState.fartValue / gameState.maxFartValue) * 100;
+            progressBar.style.width = percentage + '%';
+            progressText.textContent = `憋屁值: ${Math.floor(gameState.fartValue)}/${gameState.maxFartValue}`;
+
+            let color, text, className;
+            if (gameState.fartValue >= gameState.dangerValue) {
+                color = 'linear-gradient(90deg, #FF0000, #FF5722)';
+                text = '😰 憋不住了！';
+                className = 'urgency-danger';
+                statusText.textContent = '状态: 危险！快放屁！';
+            } else if (gameState.fartValue >= gameState.warningValue) {
+                color = 'linear-gradient(90deg, #FFC107, #FF9800)';
+                text = '😣 有点感觉了';
+                className = 'urgency-warning';
+                statusText.textContent = '状态: 注意！有屁意';
+            } else {
+                color = 'linear-gradient(90deg, #4CAF50, #8BC34A)';
+                text = '😌 正常';
+                className = 'urgency-normal';
+                statusText.textContent = '状态: 正常约会中';
+            }
+
+            progressBar.style.background = color;
+            urgencyIndicator.textContent = text;
+            urgencyIndicator.className = 'urgencyIndicator ' + className;
+
+            if (gameState.fartValue >= gameState.warningValue) {
+                manHead.classList.add('blue');
+            } else {
+                manHead.classList.remove('blue');
+                manHead.classList.remove('red');
+            }
+        }
+
+        function updateWomanStatus(isEating) {
+            gameState.womanIsEating = isEating;
+            if (isEating) {
+                womanElement.classList.add('eating');
+                womanStatus.className = 'status-eating';
+                womanStatus.textContent = '🍜 低头吃饭中 (可以放屁)';
+            } else {
+                womanElement.classList.remove('eating');
+                womanStatus.className = 'status-looking';
+                womanStatus.textContent = '👀 抬头观察中 (不要放屁)';
+            }
+        }
+
+        let gameLoopInterval;
+        let womanBehaviorInterval;
+        let chaseInterval;
+
+        function startGameLoop() {
+            if (gameLoopInterval) clearInterval(gameLoopInterval);
+            gameLoopInterval = setInterval(() => {
+                if (!gameState.isPlaying || gameState.isChasing) return;
+
+                if (gameState.isHoldingMouse && gameState.womanIsEating) {
+                    gameState.fartValue = Math.max(0, gameState.fartValue - 3);
+                    createFartEffect();
+                    gameState.successfulFarts++;
+                    gameState.score += 10;
+                } else if (!gameState.isHoldingMouse) {
+                    gameState.fartValue = Math.min(gameState.maxFartValue, gameState.fartValue + 2);
+                }
+
+                if (gameState.isHoldingMouse && !gameState.womanIsEating) {
+                    endGame('女神发现你在放屁，生气地离开了！');
+                    return;
+                }
+
+                if (gameState.fartValue >= gameState.maxFartValue) {
+                    massiveFart();
+                    return;
+                }
+
+                updateProgressBar();
+            }, 1000);
+        }
+
+        function startWomanBehavior() {
+            if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
+            
+            const changeBehavior = () => {
+                if (!gameState.isPlaying || gameState.isChasing) return;
+
+                if (gameState.womanIsEating) {
+                    updateWomanStatus(false);
+                    setTimeout(changeBehavior, Math.random() * 3000 + 2000);
+                } else {
+                    updateWomanStatus(true);
+                    setTimeout(changeBehavior, Math.random() * 2000 + 1000);
+                }
+            };
+
+            setTimeout(changeBehavior, Math.random() * 2000 + 1000);
+        }
+
+        function createFartEffect() {
+            const manRect = document.getElementById('man').getBoundingClientRect();
+            const containerRect = document.getElementById('gameContainer').getBoundingClientRect();
+
+            for (let i = 0; i < 3; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'fart-cloud';
+                cloud.style.width = (30 + Math.random() * 20) + 'px';
+                cloud.style.height = (30 + Math.random() * 20) + 'px';
+                cloud.style.left = (manRect.left - containerRect.left + 30 + Math.random() * 20) + 'px';
+                cloud.style.top = (manRect.bottom - containerRect.top - 20) + 'px';
+                fartEffect.appendChild(cloud);
+
+                setTimeout(() => cloud.remove(), 1000);
+            }
+        }
+
+        function massiveFart() {
+            manHead.classList.add('red');
+            manHead.classList.remove('blue');
+            statusText.textContent = '状态: 放大臭屁了！！！';
+
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => createFartEffect(), i * 100);
+            }
+
+            setTimeout(() => {
+                startChaseScene();
+            }, 1500);
+        }
+
+        function startChaseScene() {
+            gameState.isChasing = true;
+            gameState.chaseTimer = 10;
+            gameState.manX = 200;
+            gameState.manY = 0;
+            gameState.womanX = 600;
+
+            restaurant.style.display = 'none';
+            chaseScene.style.display = 'block';
+
+            chaseMan.style.left = gameState.manX + 'px';
+            chaseMan.style.bottom = (120 + gameState.manY) + 'px';
+            chaseWoman.style.left = gameState.womanX + 'px';
+
+            if (chaseInterval) clearInterval(chaseInterval);
+            chaseInterval = setInterval(() => {
+                if (!gameState.isChasing) return;
+
+                gameState.chaseTimer -= 0.1;
+                timerDisplay.textContent = gameState.chaseTimer.toFixed(1);
+
+                if (gameState.chaseTimer <= 0) {
+                    endGame('时间到了，女神走了...');
+                    return;
+                }
+
+                if (gameState.keys['w'] || gameState.keys['W']) {
+                    gameState.manY = Math.min(300, gameState.manY + 5);
+                }
+                if (gameState.keys['s'] || gameState.keys['S']) {
+                    gameState.manY = Math.max(0, gameState.manY - 5);
+                }
+                if (gameState.keys['a'] || gameState.keys['A']) {
+                    gameState.manX = Math.max(0, gameState.manX - 5);
+                }
+                if (gameState.keys['d'] || gameState.keys['D']) {
+                    gameState.manX = Math.min(840, gameState.manX + 5);
+                }
+
+                const distance = Math.abs(gameState.manX - gameState.womanX);
+                if (distance < 80 && Math.abs(gameState.manY) < 50) {
+                    if (gameState.keys['x'] || gameState.keys['X']) {
+                        winGame();
+                        return;
+                    }
+                }
+
+                chaseMan.style.left = gameState.manX + 'px';
+                chaseMan.style.bottom = (120 + gameState.manY) + 'px';
+            }, 50);
+        }
+
+        function endGame(reason) {
+            gameState.isPlaying = false;
+            gameState.isChasing = false;
+            if (gameLoopInterval) clearInterval(gameLoopInterval);
+            if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
+            if (chaseInterval) clearInterval(chaseInterval);
+
+            gameOverReason.textContent = reason;
+            chaseScene.style.display = 'none';
+            restaurant.style.display = 'none';
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function winGame() {
+            gameState.isPlaying = false;
+            gameState.isChasing = false;
+            if (gameLoopInterval) clearInterval(gameLoopInterval);
+            if (womanBehaviorInterval) clearInterval(womanBehaviorInterval);
+            if (chaseInterval) clearInterval(chaseInterval);
+
+            winScore.textContent = `成功放屁次数: ${gameState.successfulFarts} | 得分: ${gameState.score}`;
+            chaseScene.style.display = 'none';
+            winScreen.style.display = 'flex';
+        }
+
+        document.addEventListener('mousedown', (e) => {
+            if (!gameState.isPlaying || gameState.isChasing) return;
+            gameState.isHoldingMouse = true;
+
+            if (!gameState.womanIsEating) {
+                endGame('女神发现你在放屁，生气地离开了！');
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            gameState.isHoldingMouse = false;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            gameState.keys[e.key] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            gameState.keys[e.key] = false;
+        });
+    </script>
+</body>
+</html>
